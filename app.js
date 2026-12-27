@@ -27,6 +27,8 @@ function preview() {
   }
 }
 function load(text, name) {
+  el('query').value = ''
+  el('matches').textContent = ''
   doc = null
   el('name').textContent = name
   el('a').replaceChildren()
@@ -116,7 +118,12 @@ function resetPlayer() {
   el('hint').textContent = 'Select a line below to jump to its corrected time.'
   el('videoOpen').textContent = '＋ Add local video'
 }
+el('query').oninput = () => {
+  if (output) draw()
+}
 function draw() {
+  const query = el('query').value.trim().toLowerCase()
+  let matches = 0
   const track = el('track')
   track.replaceChildren()
   if (!url) seek.max = output.ends.reduce((a, b) => Math.max(a, b), 0) + 1500
@@ -130,7 +137,15 @@ function draw() {
       mark.style.width = ((output.ends[i] - output.times[i]) / seek.max) * 100 + '%'
       track.append(mark)
     }
-    if (i >= 100 && i !== +el('a').value && i !== +el('b').value && i !== doc.cues.length - 1)
+    if (query) {
+      if (!c.label.toLowerCase().includes(query)) return
+      if (++matches > 100) return
+    } else if (
+      i >= 100 &&
+      i !== +el('a').value &&
+      i !== +el('b').value &&
+      i !== doc.cues.length - 1
+    )
       return
     const row = document.createElement('button')
     row.dataset.cue = i
@@ -149,7 +164,10 @@ function draw() {
     row.onclick = () => jump(output.times[i])
     el('result').append(row)
   })
-  if (doc.cues.length > 100)
+  el('matches').textContent = query
+    ? matches + ' matches' + (matches > 100 ? ' · showing first 100' : '')
+    : ''
+  if (!query && doc.cues.length > 100)
     el('result').append(
       'First 100 captions plus sync points and final line. Export includes all captions.',
     )

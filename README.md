@@ -6,6 +6,8 @@ Fix a constant subtitle delay or steady drift in a UTF-8 SRT file.
 
 Add a local video, pause at a spoken line and press Set here beside its caption. Repeat for a later line, then scrub or click a preview row to check the correction. Playback depends on browser codec support. The preview shows one active caption at a time. Export retains overlaps.
 
+Search all captions matches text throughout the subtitle file and shows the first 100 matches. Clicking a result jumps to its corrected time. Clearing the search restores the preview. The export always includes the entire file.
+
 ## Example
 
 The sample's first line starts at 5 seconds but the speaker begins at 6. Ten minutes later the last line is 3 seconds early. The middle caption needs a 2-second correction. Try changing the last video time and watch the middle line move.
