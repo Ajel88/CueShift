@@ -1,0 +1,21 @@
+﻿# CueShift
+
+[Open CueShift](https://ajel88.github.io/CueShift/)
+
+Fix a constant subtitle delay or steady drift in a UTF-8 SRT file.
+
+## Example
+
+The sample's first line starts at 5 seconds but the speaker begins at 6. Ten minutes later the last line is 3 seconds early. The middle caption needs a 2-second correction. Try changing the last video time and watch the middle line move.
+
+Choose two captions and type their actual start times from the video. For a fixed delay, select the same caption twice. Save a new SRT and check it in your player.
+
+## How timing works
+
+CueShift maps both original anchor times to the new video times with one linear transformation. It adjusts every start and end, even outside the anchors, rounding to milliseconds. It refuses negative timestamps, reversed anchors and zero-length results.
+
+Use standard SRT timing lines and UTF-8 input up to 5 MiB. The preview shows the first 100 cues plus anchors and the last caption. The download includes every cue. Cuts, inserted ads and separate edits may require different adjustments for different sections.
+
+## Local use
+
+Keep `index.html` and `core.js` together and open the HTML file in a modern browser. Run `node test.js` with Node 24 to check the core logic. No package install is required.
