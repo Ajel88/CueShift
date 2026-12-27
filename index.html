@@ -5,331 +5,488 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; media-src blob:;base-uri 'none';form-action 'none'"
     />
-    <title>CueShift · Fix subtitles that drift out of sync.</title>
+    <title>CueShift · Fix subtitle delay and drift against a local video</title>
+    <meta name="description" content="Fix subtitle delay and drift against a local video" />
     <style>
-      :root {
-        --accent: #ad4526;
-        --ink: #182328;
-        --edge: #d9dfdd;
-      }
       * {
         box-sizing: border-box;
       }
       body {
-        margin: auto;
-        padding: 0 5% 50px;
-        max-width: 1210px;
+        margin: 0;
         font:
-          16px/1.55 system-ui,
+          15px/1.5 'Segoe UI',
+          system-ui,
           sans-serif;
-        background: #f6f7f4;
-        color: var(--ink);
       }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        background: none;
+        border: 0;
+        padding: 0;
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      button:hover:not(:disabled),
+      a:hover {
+        filter: brightness(0.88);
+        text-decoration: underline;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      svg {
+        display: block;
+        max-width: 100%;
+      }
+      .row,
       nav,
-      header,
-      .line,
       footer {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 14px;
         flex-wrap: wrap;
       }
+      nav,
+      footer,
+      .between {
+        justify-content: space-between;
+      }
+      footer {
+        font-size: 13px;
+        margin: 26px auto;
+        padding: 18px 0;
+      }
+      small {
+        font-size: 13px;
+      }
+      :focus-visible {
+        outline: 3px solid #e79625;
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      article {
+        overflow-wrap: anywhere;
+      }
+      body {
+        background: #111115;
+        color: #faf9f5;
+        --gold: #ffbb54;
+        --panel: #1d1d24;
+        --edge: #35353d;
+        --muted: #b5b4c0;
+      }
+      main,
+      nav,
+      footer {
+        width: min(1190px, 94%);
+        margin-inline: auto;
+      }
       nav {
-        padding: 22px 0;
+        padding: 20px 0;
         border-bottom: 1px solid var(--edge);
       }
       nav b {
-        font-size: 22px;
+        font-size: 24px;
         letter-spacing: -1px;
       }
-      i {
-        display: inline-grid;
-        place-items: center;
-        background: var(--accent);
-        color: white;
-        font: bold 19px monospace;
-        letter-spacing: -2px;
-        width: 38px;
-        height: 38px;
-        border-radius: 11px;
-        margin-right: 10px;
+      nav b span,
+      .gold,
+      #summary {
+        color: var(--gold);
       }
-      a {
-        color: var(--accent);
-        font-weight: 600;
-      }
-      h1 {
-        font-size: clamp(34px, 5vw, 56px);
-        letter-spacing: -0.055em;
-        line-height: 1.06;
-        margin: 44px 0 14px;
-      }
-      p {
-        color: #505d63;
-        margin: 0 0 28px;
-        max-width: 750px;
-      }
-      h2 {
-        font-size: 19px;
-        letter-spacing: -0.5px;
-        margin: 0;
-      }
+      nav a,
       small,
-      footer {
-        color: #526166;
+      footer,
+      .dim {
+        color: var(--muted);
+      }
+      button {
+        padding: 9px 15px;
+        border-radius: 8px;
+        background: #303038;
         font-size: 14px;
       }
-      footer {
-        margin-top: 24px;
+      button.primary {
+        background: var(--gold);
+        color: #241907;
       }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
+      header {
+        margin: 24px 0 18px;
       }
-      section {
-        background: white;
-        border: 1px solid var(--edge);
-        border-radius: 18px;
-        padding: 24px;
-        min-width: 0;
-        box-shadow: 0 5px 18px #20352c05;
-      }
-      textarea,
-      input,
-      select {
-        border: 1px solid #c8d2d1;
-        background: #f9faf8;
-        color: inherit;
-        border-radius: 9px;
-        font:
-          14px/1.6 Consolas,
-          monospace;
-        width: 100%;
-        padding: 11px;
-        margin: 8px 0 16px;
-      }
-      textarea {
-        resize: vertical;
-        height: 245px;
-        white-space: pre;
-        overflow: auto;
-      }
-      button,
-      .button {
-        background: var(--accent);
-        color: white;
-        cursor: pointer;
-        border: 0;
-        border-radius: 9px;
-        padding: 11px 16px;
-        font: 600 14px system-ui;
-      }
-      button:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
-      .lite {
-        background: #edf1ef;
-        color: var(--accent);
-      }
-      button:hover,
-      .button:hover {
-        filter: brightness(0.93);
-      }
-      article {
-        border-top: 1px solid var(--edge);
-        padding: 14px 0;
-        white-space: pre-wrap;
+      h1 {
+        font-size: 27px;
+        letter-spacing: -1px;
         overflow-wrap: anywhere;
-        font:
-          14px/1.55 Consolas,
-          monospace;
       }
-      article b {
-        display: block;
-        color: var(--accent);
-        font: 600 15px system-ui;
-        margin-bottom: 6px;
+      h2 {
+        font-size: 16px;
       }
-      #result {
-        max-height: 440px;
-        overflow: auto;
-        margin-top: 16px;
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+        gap: 18px;
       }
-      #summary {
-        color: var(--accent);
-        font-size: 21px;
+      header,
+      section {
+        grid-column: 1/-1;
+      }
+      .screen {
+        position: relative;
+        aspect-ratio: 2.35;
+        overflow: hidden;
+        background: #06060a;
+        border-radius: 14px 14px 0 0;
+      }
+      .screen > svg,
+      video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      #caption {
+        position: absolute;
+        bottom: 10%;
+        left: 7%;
+        width: 86%;
+        text-align: center;
+        font-size: clamp(15px, 2vw, 27px);
         font-weight: 650;
-        letter-spacing: -0.6px;
+        color: white;
+        text-shadow: 0 2px 4px black;
+        white-space: pre-line;
+        pointer-events: none;
+      }
+      #caption span {
+        background: #0b0a11b8;
+        box-decoration-break: clone;
+        padding: 3px 9px;
+      }
+      #badge {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        letter-spacing: 2px;
+        font: 11px monospace;
+        background: #07071baa;
+        padding: 5px 10px;
+        border-radius: 4px;
+      }
+      .timeline,
+      aside,
+      section {
+        background: var(--panel);
+        border: 1px solid var(--edge);
+        border-radius: 14px;
+        padding: 19px;
+        min-width: 0;
+      }
+      .timeline {
+        border-radius: 0 0 14px 14px;
+      }
+      #track {
+        height: 36px;
+        position: relative;
+        margin: 13px 0 0;
+        background: repeating-linear-gradient(to right, #363640 0 1px, transparent 1px 2%);
+        overflow: hidden;
+      }
+      #track i {
+        position: absolute;
+        top: 8px;
+        min-width: 4px;
+        height: 20px;
+        border-radius: 2px;
+        background: var(--gold);
+      }
+      input[type='range'] {
+        width: 100%;
+        margin: 0;
+        accent-color: var(--gold);
+      }
+      time,
+      #clock,
+      input,
+      .delta,
+      #summary {
+        font:
+          14px Consolas,
+          monospace;
+        font-variant-numeric: tabular-nums;
       }
       label {
         display: block;
-        font-size: 14px;
+        margin: 17px 0 6px;
         font-weight: 600;
+        color: #dddde4;
+        font-size: 13px;
       }
-      :focus-visible {
-        outline: 3px solid #eda631;
-        outline-offset: 2px;
+      label b {
+        display: inline-block;
+        text-align: center;
+        width: 23px;
+        color: #25170c;
+        background: var(--gold);
+        margin-right: 8px;
+        border-radius: 4px;
       }
-      @media (max-width: 740px) {
-        .grid {
-          grid-template-columns: 1fr;
+      select,
+      input:not([type='range']) {
+        background: #131318;
+        border: 1px solid #42424e;
+        border-radius: 7px;
+        padding: 10px 9px;
+        width: 100%;
+        font-size: 14px;
+      }
+      .adjust {
+        display: grid;
+        grid-template-columns: 1fr auto auto auto;
+        gap: 5px;
+        margin-top: 7px;
+      }
+      .adjust button {
+        padding: 9px;
+      }
+      .adjust input {
+        color: #ffcb7d;
+      }
+      aside small {
+        display: block;
+        margin-top: 18px;
+      }
+      #result {
+        max-height: 360px;
+        overflow: auto;
+        margin-top: 16px;
+      }
+      #result button {
+        display: grid;
+        grid-template-columns: 44px 1fr auto auto;
+        gap: 20px;
+        align-items: center;
+        text-align: left;
+        width: 100%;
+        padding: 13px 10px;
+        background: none;
+        border-top: 1px solid var(--edge);
+        font-weight: 400;
+        overflow-wrap: anywhere;
+      }
+      #result button.active {
+        background: #ffbb5415;
+        color: #ffcd80;
+      }
+      #result button:hover {
+        background: #383741;
+      }
+      #result time {
+        color: #c4c4cc;
+      }
+      .delta {
+        color: #9ae4ce;
+      }
+      #name {
+        max-width: 100%;
+      }
+      header p {
+        color: #b7b6bf;
+      }
+      @media (max-width: 820px) {
+        main {
+          grid-template-columns: 100%;
         }
+        .screen {
+          aspect-ratio: 1.8;
+        }
+        nav .row {
+          gap: 5px;
+        }
+        #result button {
+          grid-template-columns: 26px 1fr auto;
+          gap: 6px;
+        }
+        .delta {
+          display: none;
+        }
+        .timeline,
+        aside,
         section {
-          padding: 18px;
+          padding: 14px;
         }
-        h1 {
-          margin-top: 30px;
+        header {
+          margin: 10px 0 0;
+        }
+        nav a {
+          display: none;
         }
       }
     </style>
   </head>
   <body>
     <nav>
-      <b><i>C»</i>CueShift</b><a href="https://github.com/Ajel88/CueShift">View on GitHub ↗</a>
+      <b class="row"
+        ><svg width="38" height="32" viewBox="0 0 38 32">
+          <path fill="#ffbb54" d="M2 6H27L36 16 27 26H2z" />
+          <path stroke="#17131d" stroke-width="3" d="M7 13H24M7 19H18" /></svg
+        >CueShift</b
+      >
+      <div class="row">
+        <a href="https://github.com/Ajel88/CueShift">GitHub ↗</a
+        ><button id="sample">Reset demo</button><button id="open" class="primary">Open SRT</button>
+      </div>
     </nav>
-    <h1>Fix subtitles that drift out of sync.</h1>
-    <p>
-      Pick two captions and enter when each line is spoken in the video. CueShift adjusts the timing
-      of the entire SRT file. Pick the same caption twice for a constant delay.
-    </p>
-    <main class="grid">
-      <section>
-        <div class="line">
-          <button id="open">Open SRT file</button
-          ><button class="lite" id="sample">Use example</button>
+    <main>
+      <header class="row between">
+        <div>
+          <h1 id="name"></h1>
+          <p>Sync a subtitle file to two moments in your video.</p>
         </div>
-        <input type="file" hidden id="file" accept=".srt" />
-        <p id="name" style="overflow-wrap: anywhere; margin: 12px 0"></p>
-        <label>First caption<select id="a"></select></label
-        ><label>Time in video<input id="x" /></label>
-        <label>Second caption<select id="b"></select></label
-        ><label>Time in video<input id="y" /></label>
+        <button id="videoOpen">＋ Add local video</button>
+      </header>
+      <input hidden type="file" id="file" accept=".srt" /><input
+        hidden
+        type="file"
+        id="movie"
+        accept="video/*"
+      />
+      <div>
+        <div class="screen">
+          <svg
+            viewBox="0 0 800 340"
+            preserveAspectRatio="xMidYMid slice"
+            id="scene"
+            aria-label="Illustration of a train crossing a bridge at dusk"
+          >
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#524481" />
+                <stop offset=".52" stop-color="#fb8c79" />
+                <stop offset=".8" stop-color="#ffc169" />
+              </linearGradient>
+              <pattern id="windows" width="22" height="30" patternUnits="userSpaceOnUse">
+                <rect x="2" y="5" width="14" height="12" fill="#ffcb7f" />
+              </pattern>
+              <pattern id="rails" width="112" height="100" patternUnits="userSpaceOnUse">
+                <path d="M0 0L56 50L112 0M0 0V100" fill="none" stroke="#141427" stroke-width="9" />
+              </pattern>
+            </defs>
+            <path fill="url(#sky)" d="M0 0H800V340H0z" />
+            <circle cx="560" cy="141" r="73" fill="#ffe59c" />
+            <path
+              fill="#ffc5ac"
+              opacity=".5"
+              d="M50 86l180-12 119 8zm338 14l204-6 99 9zm-90 23 100-7 105 6z"
+            />
+            <path
+              fill="#a65a72"
+              d="M0 110l144 55 103-35 40 22 70-22 133 48 107-14 160-64 43 30v210H0"
+            />
+            <path fill="#5d4264" d="M0 131l170 65 65-8 110 50 200-36 114-20 141-60v218H0" />
+            <path fill="#292640" d="M0 170l153 44 197 76 123-10 174-64 153-58v182H0" />
+            <path fill="url(#rails)" d="M0 222H800V330H0Z" />
+            <path fill="#16152a" d="M0 211H800v14H0z" />
+            <g fill="#201e33" stroke="#201e33" stroke-width="3">
+              <path d="M0 120Q170 169 307 122Q500 171 730 123L800 132" fill="none" />
+              <path d="M65 211V115h4v96m244 0V116h4v95m411 0V114h4v97" />
+              <path d="M0 180h455l32 25v6H0z" />
+              <path
+                fill="url(#windows)"
+                d="M0 181h129v19H0zm135 0h140v19H135zm146 0h140v19H281zm150 0h20l22 19h-42z"
+              />
+            </g>
+            <path fill="#111121" d="M0 186l120 44 160 110H0zm800-9L566 340h234z" />
+            <path
+              d="M200 64l9 4 8-7m5-12 7 3 7-5m-60 32 7 4 8-6"
+              fill="none"
+              stroke="#3b3053"
+              stroke-width="2"
+            /></svg
+          ><video id="video" playsinline hidden></video>
+          <div id="badge">DEMO SCENE</div>
+          <div id="caption"></div>
+        </div>
+        <div class="timeline">
+          <div class="row between">
+            <div class="row"><button id="play">▶ Play</button><span id="clock"></span></div>
+            <small id="duration"></small>
+          </div>
+          <div id="track"></div>
+          <input
+            id="seek"
+            aria-label="Playhead"
+            type="range"
+            min="0"
+            max="610000"
+            value="6000"
+          /><small id="hint">Select a line below to jump to its corrected time.</small>
+        </div>
+      </div>
+      <aside>
+        <div class="row between">
+          <h2>Sync points</h2>
+          <button id="reset">Reset times</button>
+        </div>
+        <label for="a"><b>A</b>First caption</label
+        ><select id="a"></select>
+        <div class="adjust">
+          <input id="x" aria-label="Video time a" /><button data-i="0" data-shift="-100">
+            −.1s</button
+          ><button data-i="0" data-shift="100">+.1s</button
+          ><button data-i="0" data-shift="0">Set here</button>
+        </div>
+        <label for="b"><b>B</b>Later caption</label
+        ><select id="b"></select>
+        <div class="adjust">
+          <input id="y" aria-label="Video time b" /><button data-i="1" data-shift="-100">
+            −.1s</button
+          ><button data-i="1" data-shift="100">+.1s</button
+          ><button data-i="1" data-shift="0">Set here</button>
+        </div>
         <small
-          >Use UTF-8 SRT files. A single speed correction works for steady drift. Cuts and ad breaks
-          need separate edits.</small
+          >Pause at the spoken line and press Set here. For a fixed delay, select the same caption
+          twice.</small
         >
-      </section>
+      </aside>
       <section>
-        <div class="line">
-          <span role="status" id="summary"></span><button id="download">Save SRT</button>
+        <div class="row between">
+          <h2>Caption preview</h2>
+          <span id="summary" role="status"></span
+          ><button class="primary" id="download">Export SRT ↓</button>
         </div>
         <div id="result"></div>
       </section>
     </main>
     <footer>
-      <span>Runs in this tab. Your files stay on your device.</span
-      ><a href="https://github.com/Ajel88/CueShift/issues">Report a problem</a>
+      <span>Local processing · No uploads</span
+      ><a href="https://github.com/Ajel88/CueShift/issues">Report an issue ↗</a>
     </footer>
     <script src="core.js"></script>
-    <script>
-      const el = (id) => document.getElementById(id)
-      function card(label, detail) {
-        const row = document.createElement('article'),
-          head = document.createElement('b')
-        head.textContent = label
-        row.append(head, detail)
-        el('result').append(row)
-      }
-
-      let doc, output, filename
-      function showError(e) {
-        el('download').disabled = true
-        el('result').replaceChildren()
-        el('summary').textContent = e.message
-      }
-      function preview() {
-        if (!doc) return
-        try {
-          const a = +el('a').value,
-            b = +el('b').value
-          el('y').disabled = a === b
-          const x = parseTime(el('x').value),
-            y = a === b ? x : parseTime(el('y').value)
-          output = retime(doc, a, b, x, y)
-          el('summary').textContent =
-            doc.cues.length + ' cues · ' + (output.scale * 100).toFixed(3) + '% duration'
-          el('result').replaceChildren()
-          const indices = new Set([a, b, 0, doc.cues.length - 1])
-          for (let i = 0; i < doc.cues.length && i < 100; i++) indices.add(i)
-          for (const i of [...indices].sort((x, y) => x - y)) {
-            const c = doc.cues[i]
-            card('#' + (i + 1) + '   ' + stamp(c.start) + ' → ' + stamp(output.times[i]), c.label)
-          }
-          if (doc.cues.length > indices.size)
-            card('Partial preview', 'All captions are included in the download.')
-          el('download').disabled = false
-        } catch (e) {
-          showError(e)
-        }
-      }
-      function load(text, name) {
-        doc = null
-        el('name').textContent = name
-        el('a').replaceChildren()
-        el('b').replaceChildren()
-        try {
-          doc = readSrt(text)
-          filename = name.replace(/\.srt$/i, '') + '-synced.srt'
-          for (const id of ['a', 'b']) {
-            const select = el(id)
-            const frag = document.createDocumentFragment()
-            doc.cues.forEach((c, i) =>
-              frag.append(
-                new Option(i + 1 + ' · ' + stamp(c.start) + ' ' + c.label.slice(0, 45), i),
-              ),
-            )
-            select.append(frag)
-            select.selectedIndex = id === 'a' ? 0 : doc.cues.length - 1
-            const input = el(id === 'a' ? 'x' : 'y')
-            input.value = stamp(doc.cues[select.selectedIndex].start)
-            select.onchange = () => {
-              input.value = stamp(doc.cues[select.selectedIndex].start)
-              preview()
-            }
-          }
-          preview()
-        } catch (e) {
-          showError(e)
-        }
-      }
-      el('x').oninput = el('y').oninput = preview
-      el('open').onclick = () => el('file').click()
-      el('file').onchange = async (e) => {
-        const f = e.target.files[0]
-        if (!f) return
-        e.target.value = ''
-        try {
-          if (f.size > 5 * 1024 * 1024) throw Error('Choose a file under 5 MiB.')
-          load(new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()), f.name)
-        } catch (e) {
-          doc = null
-          showError(e)
-        }
-      }
-      el('sample').onclick = () => {
-        load(
-          '1\n00:00:05,000 --> 00:00:07,200\nDid you hear that?\n\n2\n00:05:05,000 --> 00:05:08,000\nThe train is late again.\n\n3\n00:10:05,000 --> 00:10:07,000\nThere it is.\n',
-          'example.srt',
-        )
-        el('x').value = '00:00:06,000'
-        el('y').value = '00:10:08,000'
-        preview()
-      }
-      el('download').onclick = () => {
-        const link = document.createElement('a')
-        link.download = filename
-        link.href = URL.createObjectURL(
-          new Blob([output.text], { type: 'text/plain;charset=utf-8' }),
-        )
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(link.href), 5000)
-      }
-      el('sample').click()
-    </script>
+    <script src="app.js"></script>
   </body>
 </html>

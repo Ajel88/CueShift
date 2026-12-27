@@ -4,6 +4,8 @@
 
 Fix a constant subtitle delay or steady drift in a UTF-8 SRT file.
 
+Add a local video, pause at a spoken line and press Set here beside its caption. Repeat for a later line, then scrub or click a preview row to check the correction. Playback depends on browser codec support. The preview shows one active caption at a time. Export retains overlaps.
+
 ## Example
 
 The sample's first line starts at 5 seconds but the speaker begins at 6. Ten minutes later the last line is 3 seconds early. The middle caption needs a 2-second correction. Try changing the last video time and watch the middle line move.
@@ -18,4 +20,4 @@ Use standard SRT timing lines and UTF-8 input up to 5 MiB. The preview shows the
 
 ## Local use
 
-Keep `index.html` and `core.js` together and open the HTML file in a modern browser. Run `node test.js` with Node 24 to check the core logic. No package install is required.
+Keep `index.html`, `app.js` and `core.js` together and open the HTML file in a modern browser. Run `node test.js` with Node 24 to check the core logic. No package install is required.
