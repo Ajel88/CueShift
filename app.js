@@ -85,6 +85,8 @@ el('download').onclick = () => {
   link.download = filename
   link.href = URL.createObjectURL(new Blob([output.text], { type: 'text/plain;charset=utf-8' }))
   link.click()
+  el('download').textContent = '✓ SRT ready'
+  setTimeout(() => (el('download').textContent = 'Export SRT ↓'), 1800)
   setTimeout(() => URL.revokeObjectURL(link.href), 5000)
 }
 
@@ -97,7 +99,8 @@ function stop() {
   clearInterval(timer)
   timer = null
   if (url) video.pause()
-  el('play').textContent = '▶ Play'
+  el('play').classList.remove('playing')
+  el('playLabel').textContent = 'Play'
 }
 function resetPlayer() {
   stop()
@@ -166,10 +169,16 @@ function display() {
   for (const row of el('result').querySelectorAll('button'))
     row.classList.toggle('active', +row.dataset.cue === i)
 }
-function jump(t) {
+let origin = 0
+function jump(t, automatic = false) {
+  if (timer && !automatic) origin = Date.now() - t
   seek.value = t
   if (url && video.readyState) video.currentTime = +seek.value / 1000
   display()
+}
+el('track').onclick = (e) => {
+  const rect = el('track').getBoundingClientRect()
+  jump(Math.round(((e.clientX - rect.left) / rect.width) * seek.max))
 }
 seek.oninput = () => jump(+seek.value)
 el('play').onclick = async () => {
@@ -183,13 +192,14 @@ el('play').onclick = async () => {
       return
     }
   } else {
-    const origin = Date.now() - Number(seek.value)
+    origin = Date.now() - Number(seek.value)
     timer = setInterval(() => {
-      jump(Date.now() - origin)
+      jump(Date.now() - origin, true)
       if (+seek.value >= +seek.max) stop()
     }, 80)
   }
-  el('play').textContent = 'Ⅱ Pause'
+  el('play').classList.add('playing')
+  el('playLabel').textContent = 'Pause'
 }
 el('videoOpen').onclick = () => el('movie').click()
 el('movie').onchange = (e) => {
